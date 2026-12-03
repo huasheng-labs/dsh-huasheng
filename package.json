@@ -1,0 +1,61 @@
+{
+  "name": "dsh-huasheng",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin: lets your dsh agent make videos with Huasheng through the hs CLI, with a Huasheng side panel and key-step confirmation.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "huasheng",
+    "video",
+    "ai-video"
+  ],
+  "homepage": "https://github.com/huasheng-labs/dsh-huasheng#readme",
+  "bugs": {
+    "url": "https://github.com/huasheng-labs/dsh-huasheng/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huasheng-labs/dsh-huasheng.git"
+  },
+  "author": "Huasheng Labs (https://github.com/huasheng-labs)",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "skills",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
+  },
+  "dependencies": {
+    "@superlcr/hs": "^0.7.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "test": "node --check lib/index.js && node --check lib/hs.js && node --check lib/client.js && node --check lib/skills.js && node --check lib/pay.js && node --check lib/home.js && node --check lib/flow.js && node --check lib/film.js && node --check lib/scope.js && node --check lib/media-cache.js && node --check lib/net.js && node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=24.9"
+  },
+  "license": "MIT"
+}
