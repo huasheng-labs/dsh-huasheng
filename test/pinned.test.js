@@ -34,22 +34,22 @@ const VIDEO_CAPTION = JSON.stringify({ asset_understanding: { macro_summary: '�
 
 // ---------- 守卫：带理解结果的 material add 不核价 ----------
 
-test('parseCall：material add 带非空的 --caption 才记 caption；JSON 带空格引号、@文件、--caption= 都认', () => {
-  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--caption', VIDEO_CAPTION]).args, { material: ['a.mp4'], caption: true })
-  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--caption', '@a.caption.json']).args, { material: ['a.mp4'], caption: true })
-  assert.deepEqual(call('hs_write', 'material add', ['--caption', '{"description": "一只 \\"猫\\""}', 'b.png']).args, { material: ['b.png'], caption: true }, '值在文件前面')
-  assert.deepEqual(call('hs_write', 'material add', [`--caption=${VIDEO_CAPTION}`, 'a.mp4']).args, { material: ['a.mp4'], caption: true })
+test('parseCall：material add 带非空的 --with-caption 才记 caption；JSON 带空格引号、@文件、--with-caption= 都认', () => {
+  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--with-caption', VIDEO_CAPTION]).args, { material: ['a.mp4'], caption: true })
+  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--with-caption', '@a.caption.json']).args, { material: ['a.mp4'], caption: true })
+  assert.deepEqual(call('hs_write', 'material add', ['--with-caption', '{"description": "一只 \\"猫\\""}', 'b.png']).args, { material: ['b.png'], caption: true }, '值在文件前面')
+  assert.deepEqual(call('hs_write', 'material add', [`--with-caption=${VIDEO_CAPTION}`, 'a.mp4']).args, { material: ['a.mp4'], caption: true })
   assert.deepEqual(call('hs_commit', 'material add', ['a.mp4']).args, { material: ['a.mp4'] })
-  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--caption']).args, { material: ['a.mp4'] }, '光写 --caption 不算')
-  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--caption', '  ']).args, { material: ['a.mp4'] }, '空值不算')
-  assert.equal(call('hs_write', 'material add', ['a.mp4', '--caption', VIDEO_CAPTION]).kind, 'material', '仍是 material，照样要过核价')
+  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--with-caption']).args, { material: ['a.mp4'] }, '光写 --with-caption 不算')
+  assert.deepEqual(call('hs_write', 'material add', ['a.mp4', '--with-caption', '  ']).args, { material: ['a.mp4'] }, '空值不算')
+  assert.equal(call('hs_write', 'material add', ['a.mp4', '--with-caption', VIDEO_CAPTION]).kind, 'material', '仍是 material，照样要过核价')
   assert.deepEqual(call('hs_commit', 'material add', ['--url', 'https://example.com/a.mp4']).args, { material: ['https://example.com/a.mp4'] }, '--url 的网址也要核价')
 })
 
 test('核价：带理解结果的导入先查能力，不带的按秒核价，多个文件拒绝', async () => {
-  const free = checkWith({ hs: { capabilities: { material_caption: true } } })
-  assert.deepEqual(await free.check('material', call('hs_write', 'material add', ['/a.mp4', '--caption', VIDEO_CAPTION]).args), { kind: 'allow' })
-  assert.deepEqual(free.calls, ['capabilities'], '只查能力，不报价')
+  const free = checkWith({ hs: { account: { capabilities: { material_caption: true } } } })
+  assert.deepEqual(await free.check('material', call('hs_write', 'material add', ['/a.mp4', '--with-caption', VIDEO_CAPTION]).args), { kind: 'allow' })
+  assert.deepEqual(free.calls, ['account'], '只查能力，不报价')
 
   const paid = checkWith({ hs: { 'material add': { estimated_credits_total: 30 } } })
   assert.equal((await paid.check('material', call('hs_commit', 'material add', ['/a.mp4']).args)).kind, 'ask', '没带理解结果：超额度交给审批')
@@ -66,7 +66,7 @@ test('核价：带理解结果的导入先查能力，不带的按秒核价，�
 
 test('guard：带理解结果的 material add 也只放行核过价的那一次（material 仍在 GATED）', () => {
   const approved = createOneShot()
-  const exec = { name: 'mcp__hs__hs_write', callId: 'c1', arguments: { command: 'material add', argv: ['a.mp4', '--caption', VIDEO_CAPTION] } }
+  const exec = { name: 'mcp__hs__hs_write', callId: 'c1', arguments: { command: 'material add', argv: ['a.mp4', '--with-caption', VIDEO_CAPTION] } }
   assert.match(guardReason(exec, { approved }), /没有经过插件的报价核对/)
   approved.add('c1')
   assert.equal(guardReason(exec, { approved }), undefined)
@@ -290,12 +290,12 @@ test('面板：规划书分镜行显示锁定和「待填：用户素材」，�
 test('系统提示：按项目能力指定用户素材，两种放法按检索是否会员免费选，上传附理解结果，改分镜行带 --attach，逐镜按 clip_from / video_uuid 核对', () => {
   const p = SYSTEM_PROMPT({ enabled: true, limit: 100, chosen: true })
   assert.match(p, /只有对应结果的 pinned_footage 为 true 才默认用下面的指定做法/)
-  assert.match(p, /没有这个命令、字段缺失、读失败或用户只想让花生自己挑，都走上面的普通素材流程/)
+  assert.match(p, /没有这个字段、读失败或用户只想让花生自己挑，都走上面的普通素材流程/)
   assert.match(p, /free_reason 是 member（会员检索免费）时直接「成片后替换」/)
   assert.match(p, /不是会员时先问用户一次：「规划时占位」省下这些分镜的检索费（每个约 5 花生米），但要等素材备好才开工；「成片后替换」出片快/)
   assert.match(p, /用户说过「省钱」（占位）或「快点」（替换）就不用问/)
   assert.match(p, /选定后用一句话告诉用户用了哪种、为什么/)
-  assert.match(p, /"--caption"/)
+  assert.match(p, /"--with-caption"/)
   assert.match(p, /asset_understanding.*macro_summary/)
   assert.match(p, /\| 素材: @素材id/)
   assert.match(p, /\| 素材: 待填/)
@@ -303,7 +303,7 @@ test('系统提示：按项目能力指定用户素材，两种放法按检索�
   assert.match(p, /每个键都要带/)
   assert.match(p, /clip_from 为 1 且 video_uuid 对得上你绑的那段（带了 pinned: true/, 'clip ls 不一定带 pinned，不能把它当必要条件')
   assert.doesNotMatch(p, /且带 pinned/)
-  assert.match(p, /不带 --caption 的 material add/)
+  assert.match(p, /不带 --with-caption 的 material add/)
 })
 
 test('系统提示：指定素材从文件第 0 秒起播；上传前本地按分镜切段、一镜一文件；理解结果写切出的那段；画幅、时长不合适先说', () => {
@@ -440,9 +440,9 @@ test('放法提醒：成片后第一次换成用户素材（clip pick --file，�
 
 test('能力未知或为 false：拒绝带 caption 的导入，非 pinned 项目不附放法提醒', async () => {
   for (const caps of [{}, { material_caption: false }, { material_caption: 'true' }]) {
-    const f = checkWith({ hs: { capabilities: caps, 'material add': { estimated_credits_total: 30 } } })
-    assert.equal((await f.check('material', call('hs_write', 'material add', ['/a.mp4', '--caption', VIDEO_CAPTION]).args)).kind, 'deny')
-    assert.deepEqual(f.calls, ['capabilities'])
+    const f = checkWith({ hs: { account: { capabilities: caps }, 'material add': { estimated_credits_total: 30 } } })
+    assert.equal((await f.check('material', call('hs_write', 'material add', ['/a.mp4', '--with-caption', VIDEO_CAPTION]).args)).kind, 'deny')
+    assert.deepEqual(f.calls, ['account'])
   }
   const hooks = createHooks({ async show() { return { production_started: true } } })
   const exec = (command, argv) => ({ name: 'mcp__hs__hs_write', arguments: { command, pid: Number(PID), argv }, agent: { session: { id: 's1' } } })
@@ -772,7 +772,7 @@ test('面板简化：成片后修改不当成首次制作；进度只在顶上�
 test('花生在等确认：用户把确认交给 agent 时叫醒 agent 去处理，没交出去不发', () => {
   assert.deepEqual(panelNotice({ kind: 'waiting', pid: '1', on: 'card', cards: ['创作规划书'] }), { skip: true })
   const card = panelNotice({ kind: 'waiting', pid: '1', on: 'card', cards: ['创作规划书'] }, { delegated: () => true })
-  assert.match(card.text, /「创作规划书」卡片在等确认.*hs_commit view call.*已经把确认交给了你/)
+  assert.match(card.text, /「创作规划书」卡片在等确认.*hs_commit host call.*已经把确认交给了你/)
   const plan = panelNotice({ kind: 'waiting', pid: '1', on: 'plan', point: 85 }, { delegated: () => true })
   assert.match(plan.text, /报价 85 花生米.*hs_commit plan confirm/)
   assert.match(panelNotice({ kind: 'waiting', pid: '1', on: 'ask' }, { delegated: () => true }).text, /hs_write chat answer/)
