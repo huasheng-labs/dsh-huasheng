@@ -52,7 +52,7 @@
     }
   },
   "scripts": {
-    "test": "node --check lib/index.js && node --check lib/hs.js && node --check lib/client.js && node --check lib/skills.js && node --check lib/pay.js && node --check lib/home.js && node --check lib/flow.js && node --check lib/film.js && node --check lib/scope.js && node --check lib/media-cache.js && node --check lib/net.js && node --test test/*.test.js"
+    "test": "node --check lib/index.js && node --check lib/hs.js && node --check lib/client.js && node --check lib/skills.js && node --check lib/pay.js && node --check lib/home.js && node --check lib/flow.js && node --check lib/film.js && node --check lib/scope.js && node --check lib/media-cache.js && node --check lib/net.js && node --check lib/workbench.js && node --test test/*.test.js"
   },
   "engines": {
     "node": ">=24.9"

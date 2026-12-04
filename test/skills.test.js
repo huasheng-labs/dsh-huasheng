@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { SKILLS_DIR, PROVIDER, parseSkill, listSkills, createProvider, registerSkills } from '../lib/skills.js'
 
-const EXPECTED = ['huasheng-script', 'huasheng-topic']
+const EXPECTED = ['huasheng-flow-chart', 'huasheng-script', 'huasheng-topic']
+// 创作 skill 带 references；huasheng-flow-chart 是给 Flow 作者的，正文自成一体
+const CREATION = ['huasheng-script', 'huasheng-topic']
 
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
@@ -27,7 +29,7 @@ test('每个 skill 目录有合法 frontmatter：name 与目录名一致、有 d
 })
 
 test('SKILL.md 里引用的 references 都存在，且不越出自己的目录', () => {
-  for (const d of EXPECTED) {
+  for (const d of CREATION) {
     const body = readFileSync(join(SKILLS_DIR, d, 'SKILL.md'), 'utf8')
     const refs = [...body.matchAll(/`(references\/[^`<>]+\.md)`/g)].map((m) => m[1])
     assert.ok(refs.length > 0, d)
@@ -62,7 +64,7 @@ test('provider 能列出 skill 并读出正文', async () => {
     assert.equal(def.description, c.description)
     assert.ok(!('locator' in def) && !('rank' in def))
     assert.doesNotMatch(def.content, /^---/)
-    assert.match(def.content, /references\//)
+    if (CREATION.includes(c.name)) assert.match(def.content, /references\//)
   }
 })
 
