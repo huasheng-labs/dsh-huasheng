@@ -147,7 +147,7 @@ test('时间线缓存：同一轮内不重读；换了一轮、签名快过期�
   let t = Date.UTC(2099, 0, 1)
   let reads = 0
   let film = { ...TRACKS, media_expires_at: t + 2 * 3600_000 }
-  const runHs = async (args) => { assert.deepEqual(args, ['film', 'show', '--pid', PID]); reads += 1; await new Promise((r) => setTimeout(r, 5)); return film }
+  const runHs = async (args) => { assert.deepEqual(args, ['project', 'show', '--pid', PID, '--timeline']); reads += 1; await new Promise((r) => setTimeout(r, 5)); return film }
   const seen = []
   const store = createFilmStore({ runHs, now: () => t, onPlan: (pid, plan) => seen.push([pid, plan.version]) })
   const [a, b] = await Promise.all([store.get(PID, { sig: 'r1' }), store.get(PID, { sig: 'r1' })])
@@ -201,7 +201,7 @@ const flowShow = (run) => ({ pid: Number(PID), name: '样例', state: 'READY', r
 async function session(name, film, run = 'run1') {
   const fixtures = join(dirs.state, `fake-hs-${name}.json`)
   const log = join(dirs.state, `fake-hs-${name}.log`)
-  await writeFile(fixtures, JSON.stringify({ 'project show': flowShow(run), 'film show': film, export: { task_id: 't1' }, 'export status': { url: 'https://cdn.example/f.mp4', progress: 100 }, 'account bill': { bills: [] }, account: { balance: 100 } }))
+  await writeFile(fixtures, JSON.stringify({ 'project show': flowShow(run), 'project show --timeline': film, export: { task_id: 't1' }, 'export status': { url: 'https://cdn.example/f.mp4', progress: 100 }, 'account bill': { bills: [] }, account: { balance: 100 } }))
   await writeFile(log, '')
   const m = mount(fixtures, { FAKE_HS_LOG: log })
   const sid = `sess-${name}`
@@ -252,7 +252,7 @@ test('接入：时间线不在子集、读不到时自动导出一次；限流�
   const s3 = await session('film-limited', { error: { code: 'RATE_LIMITED', message: 'slow down' } })
   const r3 = await s3.get()
   assert.equal(r3.body.exported, null, '限流：这次不导出')
-  await writeFile(s3.fixtures, JSON.stringify({ 'project show': flowShow('run1'), 'film show': TRACKS, export: { task_id: 't1' }, 'account bill': { bills: [] } }))
+  await writeFile(s3.fixtures, JSON.stringify({ 'project show': flowShow('run1'), 'project show --timeline': TRACKS, export: { task_id: 't1' }, 'account bill': { bills: [] } }))
   await new Promise((r) => setTimeout(r, 2600)) // 等 project show 的读缓存过期
   const r4 = await s3.get()
   assert.equal(r4.body.film.supported, true, '下次读到了：在子集里，不导出')

@@ -68,7 +68,7 @@
   ```yaml
   - id: dsh-huasheng
     config:
-      hsCommand: ''              # 不填用随插件装的 hs；也可以指向别的 hs，带空格的路径用引号括起来
+      hsCommand: ''              # 不填依次用随插件装的 hs、hs 安装脚本装的 ~/.hs/bin/hs、PATH 上的 hs；也可以指向别的 hs，带空格的路径用引号括起来
       hsEnv: {}                  # 传给 hs 的环境变量
       confirmThreshold: 100      # 免问询额度的默认值（花生米），首页改过后以首页为准
       siteUrl: ''                # 面板「在花生中打开」用的花生网页地址

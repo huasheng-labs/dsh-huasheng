@@ -38,7 +38,7 @@
     "@deepseek-ai/dsh-client-ui-slots": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
   },
   "dependencies": {
-    "@superlcr/hs": "^0.7.0"
+    "@huasheng-labs/hs": "^0.7.1"
   },
   "dsh": {
     "bundle": {

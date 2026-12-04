@@ -217,20 +217,21 @@ test('hs 子进程带上 HS_CLIENT，配置的 hsEnv 可以覆盖', async () => 
   assert.deepEqual(seen, ['dsh-huasheng', 'mine'])
 })
 
-test('hs 版本：0.7.0 以上能用，旧版和没装说清楚怎么办，dev 和读不出不拦', async () => {
+test('hs 版本：0.7.1 以上能用，旧版和没装说清楚怎么办，dev 和读不出不拦', async () => {
   const { hsVersionStatus, createVersionCheck, parseVersion, MIN_HS, HsError } = await import('../lib/hs.js')
-  assert.equal(MIN_HS, '0.7.0')
+  assert.equal(MIN_HS, '0.7.1')
   assert.deepEqual(parseVersion('v0.7.1-rc.2'), [0, 7, 1])
   assert.equal(parseVersion('dev'), null)
-  assert.equal(hsVersionStatus({ version: '0.7.0' }).state, 'ok')
+  assert.equal(hsVersionStatus({ version: '0.7.1' }).state, 'ok')
+  assert.equal(hsVersionStatus({ version: '0.7.0' }).state, 'old', '0.7.0 分不出预览版（还是 film show、view ls、capabilities）和正式版，从 0.7.1 起算')
   assert.equal(hsVersionStatus({ version: '1.0.0' }).state, 'ok')
   const old = hsVersionStatus({ version: '0.6.2' })
   assert.equal(old.state, 'old')
-  assert.match(old.problem, /0\.6\.2.*0\.7\.0 以上.*hs upgrade/)
+  assert.match(old.problem, /0\.6\.2.*0\.7\.1 以上.*hs upgrade/)
   assert.deepEqual(hsVersionStatus({ version: 'dev' }), { state: 'unknown', version: 'dev', problem: '' })
   const missing = hsVersionStatus(null, new HsError('启动 hs 失败：spawn hs ENOENT', { code: 'SPAWN' }), 'hs')
   assert.equal(missing.state, 'missing')
-  assert.match(missing.problem, /没找到花生命令行 hs.*npm install -g @superlcr\/hs.*hs auth login/)
+  assert.match(missing.problem, /没找到花生命令行 hs.*npm install -g @huasheng-labs\/hs.*hs auth login/)
   assert.equal(hsVersionStatus(null, new HsError('超时', { code: 'TIMEOUT' })).state, 'unknown', '一时读不出不拦')
 
   const warns = []
@@ -290,10 +291,41 @@ test('随插件装的 hs：按平台找到二进制；不支持的平台、没�
   const { tmpdir } = await import('node:os')
   const { realpathSync } = await import('node:fs')
   const root = realpathSync(await mkdtemp(join(tmpdir(), 'hs-bundled-')))
-  const pkgDir = join(root, 'node_modules', '@superlcr', 'hs-windows-x64')
+  const pkgDir = join(root, 'node_modules', '@huasheng-labs', 'hs-windows-x64')
   await mkdir(join(pkgDir, 'bin'), { recursive: true })
-  await wf(join(pkgDir, 'package.json'), '{"name":"@superlcr/hs-windows-x64","version":"0.7.0"}')
+  await wf(join(pkgDir, 'package.json'), '{"name":"@huasheng-labs/hs-windows-x64","version":"0.7.1"}')
   await wf(join(pkgDir, 'bin', 'hs.exe'), '')
   const from = new URL(`file://${join(root, 'index.js')}`).href
   assert.equal(bundledHs({ platform: 'win32', arch: 'x64', from }), join(pkgDir, 'bin', 'hs.exe'))
+})
+
+test('安装脚本装的 hs：先 HS_INSTALL_DIR，再 HS_HOME/bin，最后 ~/.hs/bin；相对路径不认，都没有返回空串', async () => {
+  const { installedHs } = await import('../lib/hs.js')
+  const { join } = await import('node:path')
+  const seen = []
+  const none = (p) => { seen.push(p); return false }
+  assert.equal(installedHs({ platform: 'darwin', env: { HS_INSTALL_DIR: '/opt/hs', HS_HOME: '/data/hs' }, home: '/Users/u', exists: none }), '')
+  assert.deepEqual(seen, [join('/opt/hs', 'hs'), join('/data/hs', 'bin', 'hs'), join('/Users/u', '.hs', 'bin', 'hs')])
+  assert.equal(installedHs({ platform: 'darwin', env: {}, home: '/Users/u', exists: (p) => p === join('/Users/u', '.hs', 'bin', 'hs') }), join('/Users/u', '.hs', 'bin', 'hs'))
+  seen.length = 0
+  installedHs({ platform: 'darwin', env: { HS_INSTALL_DIR: 'rel/dir', HS_HOME: '~/.hs' }, home: '/Users/u', exists: none })
+  assert.deepEqual(seen, [join('/Users/u', '.hs', 'bin', 'hs')], '相对路径的 HS_INSTALL_DIR / HS_HOME 不认')
+  seen.length = 0
+  installedHs({ platform: 'win32', env: { HS_HOME: 'C:\\Users\\u\\hs' }, home: 'C:\\Users\\u', exists: none })
+  assert.ok(seen[0].endsWith('hs.exe') && seen[0].startsWith('C:\\Users\\u\\hs'), 'Windows 找 hs.exe，认盘符开头的绝对路径')
+})
+
+test('没配 hsCommand 时，插件配置 hsEnv 里的 HS_HOME 也用来找安装脚本装的 hs', async (t) => {
+  const { bundledHs } = await import('../lib/hs.js')
+  if (bundledHs()) return t.skip('本机装了随插件的 hs，它排在前面')
+  const { resolveConfig } = await import('../lib/index.js')
+  const { mkdtemp, mkdir, writeFile: wf } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const root = await mkdtemp(join(tmpdir(), 'hs-home-'))
+  const bin = join(root, 'bin', process.platform === 'win32' ? 'hs.exe' : 'hs')
+  await mkdir(join(root, 'bin'), { recursive: true })
+  await wf(bin, '')
+  assert.deepEqual(resolveConfig({ hsEnv: { HS_HOME: root } }).hsCommand, [bin])
+  assert.equal(resolveConfig({ hsCommand: '/x/hs', hsEnv: { HS_HOME: root } }).hsCommand, '/x/hs', '配了 hsCommand 就用它')
 })

@@ -391,7 +391,7 @@ test('guard：要核价的命令只放行核过价的那一次，用后即删；
 })
 
 test('shell 兜底：hs 写命令被拦，含常见绕法和旧写法；只读命令不误拦', () => {
-  const hit = ['hs make --script x', 'hs  plan confirm --pid 1', '/path/to/hs make', 'npx @superlcr/hs publish --pid 1', 'npx -y @superlcr/hs@0.6.0 plan confirm',
+  const hit = ['hs make --script x', 'hs  plan confirm --pid 1', '/path/to/hs make', 'npx @superlcr/hs publish --pid 1', 'npx -y @superlcr/hs@0.6.0 plan confirm', 'npx @huasheng-labs/hs publish --pid 1', 'npx -y @huasheng-labs/hs@0.7.1 plan confirm', 'hs host call --pid 1 --view v1 --name confirm_plan', '$HOME/.hs/bin/hs host call --pid 1 --view v1 --name n',
     'cd /tmp && hs plan confirm --pid 1', 'HS_HOST=x hs fast on --pid 1', 'hs --json plan confirm', 'hs --pid 1 chat send 开始制作', 'hs chat answer --pid 1 1',
     'hs project rm 1', 'hs material rm 3', 'hs material add a.mp4', 'hs pref rm 2', 'hs video generate --pid 1 --clip 2', 'hs settings voice 甲 --pid 1', 'hs style voice 甲 --pid 1',
     'hs mg rm 3', 'hs flow edit 9', 'hs upgrade', 'hs project create --script a', 'hs clip retry --pid 1 --clip 2', 'hs flow publish', 'hs flow shell ab12cd34',
@@ -476,19 +476,19 @@ function mountGuard(fixtures, config = {}) {
   return { listeners, prompt: () => prompt() }
 }
 
-test('带 --caption 的导入以 hs 实时能力为准，旧 profile 开关不能放行', async () => {
+test('带 --with-caption 的导入以 hs 实时能力为准，旧 profile 开关不能放行', async () => {
   const fixtures = join(dirs.state, 'fake-hs-pinned-capability.json')
-  const exec = (callId) => ({ name: 'mcp__hs__hs_write', callId, arguments: { command: 'material add', argv: ['/a.mp4', '--caption', '{"description":"猫"}'] }, agent: { session: { id: 'sess-sw' } } })
+  const exec = (callId) => ({ name: 'mcp__hs__hs_write', callId, arguments: { command: 'material add', argv: ['/a.mp4', '--with-caption', '{"description":"猫"}'] }, agent: { session: { id: 'sess-sw' } } })
   const next = async () => ({ kind: 'allow' })
   await writeFile(fixtures, JSON.stringify({ 'material add --estimate': { estimated_credits_total: 30 } }))
   const app = mountGuard(fixtures, { pinnedFootage: true })
   const denied = await app.listeners['tools/pre-execute'](exec('s1'), next)
   assert.equal(denied.kind, 'deny')
-  assert.match(denied.reason, /去掉 --caption 重新报价/)
-  await writeFile(fixtures, JSON.stringify({ capabilities: { pinned_footage: false, material_caption: true } }))
+  assert.match(denied.reason, /去掉 --with-caption 重新报价/)
+  await writeFile(fixtures, JSON.stringify({ account: { capabilities: { pinned_footage: false, material_caption: true } } }))
   assert.equal((await app.listeners['tools/pre-execute'](exec('s2'), next)).kind, 'allow')
   assert.match(app.prompt(), /只有对应结果的 pinned_footage 为 true/)
-  assert.match(app.prompt(), /material_caption 为 true/)
+  assert.match(app.prompt(), /capabilities\.material_caption 明确为 true/)
 })
 
 test('agent 确认：开着 pinned 时询问里写几个分镜用用户素材；没绑素材时明说都用花生找的画面；没开 pinned 不写', async () => {
@@ -674,12 +674,12 @@ test('工作流项目 chat send 带本地文件附件不核价（不进素材库
   assert.deepEqual(calls.at(-1), ['material', 'add', '/tmp/ws/clip.mp4', '--estimate'])
 })
 
-test('第二轮：入口规则和 hs 0.7.0 的 riskOf 对得上（附件、素材是本地文件时是 commit；--caption 时是 write）', () => {
+test('第二轮：入口规则和 hs 0.7.0 的 riskOf 对得上（附件、素材是本地文件时是 commit；--with-caption 时是 write）', () => {
   const on = SYSTEM_PROMPT({ enabled: true, limit: 100, chosen: true })
   assert.match(on, /--attach 是本地文件或网址的 chat send/)
   assert.match(on, /--material 是本地文件或网址的 project create/)
-  assert.match(on, /不带 --caption 的 material add，以及/)
-  assert.match(on, /带 --caption 且能力已确认的 material add、clip 和 mg 的编辑/)
+  assert.match(on, /不带 --with-caption 的 material add，以及/)
+  assert.match(on, /带 --with-caption 且能力已确认的 material add、clip 和 mg 的编辑/)
   assert.match(on, /所有命令（chat send、mg add、video generate 等）的 --clip 参数都是句子位置/)
   assert.match(on, /plan confirm（不带 argv/)
   assert.match(on, /\*\*选哪种\*\*：先加载 huasheng-flows skill/)

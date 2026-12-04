@@ -421,7 +421,7 @@ test('接入：面板按项目自身能力，不用新项目能力或旧 profile
   const pid = '123456789'
   const sid = 'sess-pinned-meta'
   const show = { pid: Number(pid), state: 'PLANNING', has_plan: false }
-  await writeFile(fixtures, JSON.stringify({ capabilities: { pinned_footage: true }, 'project show': show }))
+  await writeFile(fixtures, JSON.stringify({ account: { capabilities: { pinned_footage: true } }, 'project show': show }))
   const open = (config = {}) => {
     const app = mount(fixtures, {}, config)
     app.listeners['tools/result']({ name: 'mcp__hs__hs_write', arguments: { command: 'project create', argv: ['--script', '测试'] }, agent: { session: { id: sid } } },
@@ -429,7 +429,7 @@ test('接入：面板按项目自身能力，不用新项目能力或旧 profile
     return call(app.handler(), 'GET', `/__huasheng/session?sid=${sid}`)
   }
   assert.equal((await open({ pinnedFootage: true })).body.pinnedFootage, false)
-  await writeFile(fixtures, JSON.stringify({ capabilities: { pinned_footage: false }, 'project show': { ...show, pinned_footage: true } }))
+  await writeFile(fixtures, JSON.stringify({ account: { capabilities: { pinned_footage: false } }, 'project show': { ...show, pinned_footage: true } }))
   assert.equal((await open()).body.pinnedFootage, true)
 })
 

@@ -45,7 +45,7 @@ const deps = (calls, out = {}) => ({
 
 test('卡片路由：只收面板的 POST；rpc 只放行读方法；call 带 call_id 转给 hs；消息带来源卡片和上下文', async () => {
   const calls = []
-  const d = deps(calls, { 'view call': { status: 'done', result: { content: [{ type: 'text', text: 'ok' }] } } })
+  const d = deps(calls, { 'host call': { status: 'done', result: { content: [{ type: 'text', text: 'ok' }] } } })
   let res = fakeRes()
   await handleFlow({ method: 'POST', ok: false, body: {} }, res, '/flow/views', d)
   assert.equal(res.code, 403)
@@ -55,7 +55,7 @@ test('卡片路由：只收面板的 POST；rpc 只放行读方法；call 带 ca
   res = fakeRes()
   await handleFlow({ method: 'POST', body: { pid: '123456789', view: 'v1', name: 'get_state', arguments: { a: 1 }, callId: 'c1' } }, res, '/flow/call', d)
   assert.equal(res.body.status, 'done')
-  assert.deepEqual(calls.at(-1), ['view', 'call', '--pid', '123456789', '--view', 'v1', '--name', 'get_state', '--args', '{"a":1}', '--call-id', 'c1', '--wait-s', '20'])
+  assert.deepEqual(calls.at(-1), ['host', 'call', '--pid', '123456789', '--view', 'v1', '--name', 'get_state', '--args', '{"a":1}', '--call-id', 'c1', '--wait-s', '20'])
   res = fakeRes()
   await handleFlow({ method: 'POST', body: { pid: '123456789', view: 'v1', text: '规划书改完了', contexts: [{ view_id: 'v1', structured_content: { x: 1 } }, { view_id: 'bad id' }] } }, res, '/flow/message', d)
   assert.deepEqual(calls.at(-1), ['chat', 'send', '规划书改完了', '--pid', '123456789', '--source-view', 'v1', '--app-context', '{"view_id":"v1","structured_content":{"x":1}}'])
@@ -70,14 +70,14 @@ test('卡片路由：只收面板的 POST；rpc 只放行读方法；call 带 ca
 test('守卫：agent 点卡片要先过核对，不能冒充卡片发消息', () => {
   const approved = createOneShot()
   const c = (entry, command, argv) => ({ name: `mcp__hs__${entry}`, callId: 'x', arguments: { command, argv, pid: 123456789 } })
-  const card = c('hs_commit', 'view call', ['--view', 'v1', '--name', 'save_plan'])
+  const card = c('hs_commit', 'host call', ['--view', 'v1', '--name', 'save_plan'])
   assert.deepEqual(parseCall(card.name, card.arguments).args, { pid: '123456789', view: 'v1', name: 'save_plan' })
   assert.equal(parseCall(card.name, card.arguments).kind, 'card')
   assert.match(guardReason(card, { approved }), /./, '没经过 pre-execute 核对的不放行')
   approved.add('x')
   assert.equal(guardReason(card, { approved }), undefined)
-  assert.match(guardReason(c('hs_write', 'chat send', ['好了', '--source-view', 'v1']), { approved }), /只能是用户在右侧花生面板的卡片上点的.*hs_commit view call/)
-  assert.equal(guardReason(c('hs_read', 'view ls', []), { approved }), undefined)
+  assert.match(guardReason(c('hs_write', 'chat send', ['好了', '--source-view', 'v1']), { approved }), /只能是用户在右侧花生面板的卡片上点的.*hs_commit host call/)
+  assert.equal(guardReason(c('hs_read', 'host views', []), { approved }), undefined)
   assert.equal(parseCall('mcp__hs__hs_write', { command: 'project create', argv: ['--flow', '49', '--script', 'x'] }).kind, 'flowCreate')
 })
 
@@ -240,7 +240,7 @@ test('卡片发给花生的话：同一张卡片一分钟内同样的话只发�
   assert.equal(calls.filter((a) => a[0] === 'chat').length, 2)
 })
 
-// 线上工作流的卡片（hs view ls 读到的工具名、标题、模板地址）
+// 线上工作流的卡片（hs host views 读到的工具名、标题、模板地址）
 const PRO_CARDS = {
   edit: [
     [{ name: 'show_demo_review', title: '审片意见' }, 'ui://demo-flow/review.html'],
@@ -271,7 +271,7 @@ test('卡片分类：审片 / 修改 / 交付卡片算 edit；规划书（review
   assert.deepEqual(v.map((x) => [x.id, x.edit]), [['vp', false], ['vr', true]])
 })
 
-test('开着的卡片：按 open_views 取标题和类别；只剩审片卡才算 reviewOnly；view ls 按开着的 id 缓存', async () => {
+test('开着的卡片：按 open_views 取标题和类别；只剩审片卡才算 reviewOnly；host views 按开着的 id 缓存', async () => {
   const { openCardsOf, onlyEditCards, createOpenCards } = await import('../lib/flow.js')
   const json = { views: [
     { view_id: 'vp', resource_uri: 'ui://demo-flow/plan.html', tool: { name: 'review_demo_plan', title: '创作规划书' } },
@@ -280,7 +280,7 @@ test('开着的卡片：按 open_views 取标题和类别；只剩审片卡才�
   assert.deepEqual(openCardsOf(json, ['vr']), [{ id: 'vr', title: '审片意见', edit: true }])
   assert.equal(onlyEditCards(openCardsOf(json, ['vr'])), true)
   assert.equal(onlyEditCards(openCardsOf(json, ['vp', 'vr'])), false)
-  assert.equal(onlyEditCards(openCardsOf(json, ['vx'])), false, 'view ls 里没有的按要操作')
+  assert.equal(onlyEditCards(openCardsOf(json, ['vx'])), false, 'host views 里没有的按要操作')
   assert.equal(onlyEditCards([]), false)
   let reads = 0
   const open = createOpenCards(async () => { reads += 1; return json })
@@ -299,10 +299,10 @@ test('守卫：花生停在审片卡上时，agent 用 chat send 转告修改或
     { view_id: 'vr', resource_uri: 'ui://demo-flow/review.html', tool: { name: 'show_demo_review', title: '审片意见' } },
   ] }
   const show = (open) => ({ session: { state: 'idle' }, state: 'PAUSED', awaiting_input: true, open_views: open, pending_questions: [] })
-  const review = fakes(show(['vr']), { 'view ls': views })
+  const review = fakes(show(['vr']), { 'host views': views })
   const c = createPreCheck({ reader: review.reader, runHs: review.runHs, threshold: 100 })
   for (const t of ['没有修改', '没有修改，可以交付', '可以了，就这样', '第 30 秒的字幕改成红色']) assert.deepEqual(await c('chat', { pid: PID, request: t }), { kind: 'allow' }, t)
-  const plan = fakes(show(['vp']), { 'view ls': views })
+  const plan = fakes(show(['vp']), { 'host views': views })
   const d = await createPreCheck({ reader: plan.reader, runHs: plan.runHs, threshold: 100 })('chat', { pid: PID, request: '可以了，就这样' })
   assert.equal(d.kind, 'deny'); assert.match(d.reason, /卡片上点/)
   const unread = fakes(show(['vr']))
@@ -328,7 +328,7 @@ test('把确认交给 agent：额度内的开工、建项目、开工问题、�
   const exec = { agent: { session: { id: sid } } }
   const hs = {
     'flow show': { info: { name: '知识百大工作流', est_cost: { min: 300, max: 400 } } },
-    'view ls': { views: [{ view_id: 'v1', resource_uri: 'ui://demo-flow/plan.html', tool: { name: 'review_demo_plan', title: '创作规划书' } }] },
+    'host views': { views: [{ view_id: 'v1', resource_uri: 'ui://demo-flow/plan.html', tool: { name: 'review_demo_plan', title: '创作规划书' } }] },
   }
   const mk = (threshold, on = true, show = null) => createPreCheck({ reader: fakes(show).reader, runHs: fakes(show, hs).runHs, threshold, delegated: (s) => on && s === sid, ask: async () => { throw new Error('不该弹窗') } })
   // 工作流建项目：每分钟上限 400 ≤ 500 直接建
