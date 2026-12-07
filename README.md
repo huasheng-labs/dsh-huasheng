@@ -1,4 +1,15 @@
-# dsh-huasheng
+<div align="center">
+
+<img src=".github/assets/banner.zh.png" alt="花生 × DeepSeek Harness" width="100%">
+
+<p></p>
+
+[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![dsh](https://img.shields.io/badge/DeepSeek%20Harness-plugin-00a1d6?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
+
+</div>
+
+---
 
 在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）里和 agent 一起做口播视频：agent 陪你定选题、写稿，再交给[花生](https://www.huasheng.cn)做成片。规划书、价格、制作进度和成片预览都在 dsh 右侧的花生面板里看，花钱前由你确认。
 
