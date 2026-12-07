@@ -59,13 +59,13 @@ test('列表、详情都经 hs 读；详情把快照的地址登记给代理', a
   const calls = []
   const runHs = async (args) => {
     calls.push(args.join(' '))
-    if (args[1] === 'run') return { turn: { turn_id: args[2] }, snapshot }
+    if (args[1] === 'runs' && args[2] !== '--all') return { turn: { turn_id: args[2] }, snapshot }
     return { flows: [{ directory: DIR, turns: 2 }] }
   }
   const list = await route('/workbench/flows', runHs)
   assert.deepEqual(list.body, { flows: [{ directory: DIR, turns: 2 }] })
   const detail = await route(`/workbench/run?dir=${encodeURIComponent(DIR)}&id=turn_abc1`, runHs)
-  assert.deepEqual(calls, ['flow runs --all', `flow run turn_abc1 --dir ${DIR}`])
+  assert.deepEqual(calls, ['flow runs --all', `flow runs turn_abc1 --dir ${DIR}`])
   assert.equal(detail.puts[0].pid, mediaKey('turn_abc1'))
   assert.equal(detail.puts[0].urls.length, 4)
   assert.equal(Object.keys(detail.body.media).length, 4)

@@ -66,7 +66,7 @@ Flow 工作台按一份固定格式的 JSON 画流程图。你读 Flow 的文件
 
 然后调 hs 存：
 
-- `hs_write`，`command: "flow graph"`，`argv: ["--dir", "<Flow 目录>", "--save", "<那个文件的绝对路径>"]`
+- `hs_write`，`command: "flow inspect"`，`argv: ["--dir", "<Flow 目录>", "--save-graph", "<那个文件的绝对路径>"]`
 
 hs 会检查格式（步骤数、`kind`、`next` 指向的步骤存不存在），不对会说哪里错，改了再存。存成功后告诉用户：去花生AI 首页的「Flow 工作台」页签看，图跟着这一版代码；Flow 的文件改了以后，图会标成「旧版」，再让你画一次就行。
 
