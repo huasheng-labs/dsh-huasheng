@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { configDiff, costLine, dirOk, handleWorkbench, mediaKey, oldHs, snapshotUrls, turnOk } from '../lib/workbench.js'
+import { configDiff, costLine, dirOk, handleWorkbench, mediaKey, oldHs, preflight, snapshotUrls, turnOk } from '../lib/workbench.js'
 
 const DIR = '/work/demo-flow'
 const snapshot = {
@@ -129,4 +129,33 @@ test('面板取帧：按最上面一条有画面的轨分段，各轨在那个�
   assert.ok(m.off > 0 && m.off < 4)
   // 没登记的地址不画
   assert.equal(snapshotFrames(snapshot, {}).frames.length, 0)
+})
+
+test('提交前检查：机审会拒的算不通过，没用这份代码跑过、有工具失败的提醒', () => {
+  const inspect = { source: { hash: 'h1', commit: 'abcdef1234567', branch: 'main', dirty: false } }
+  const turn = (o) => ({ turn_id: 't' + Math.random(), source_hash: 'h1', status: 'completed', points: { spent: 200 }, snapshot: { duration: 70 }, tools: { errors: 0, error_messages: [] }, ...o })
+  const runs = (turns) => ({ projects: [{ key: 'p', turns }] })
+  const lv = (r, id) => r.checks.find((c) => c.id === id)?.level
+
+  const okr = preflight({ inspect, runs: runs([turn()]), pack: { files: ['a'], findings: [] } })
+  assert.equal(okr.level, 'ok')
+  assert.equal(lv(okr, 'cost'), 'ok')
+  assert.ok(okr.checks.some((c) => c.level === 'todo'))
+
+  const bad = preflight({ inspect, runs: runs([]), pack: { findings: [{ level: 'error', message: 'sandbox_invalid' }] } })
+  assert.equal(bad.level, 'fail')
+  assert.equal(lv(bad, 'pack'), 'fail')
+  assert.equal(lv(bad, 'ran'), 'warn')
+
+  const old = preflight({ inspect, runs: runs([turn({ source_hash: 'h0' })]), pack: { findings: [] } })
+  assert.equal(lv(old, 'ran'), 'warn')
+  assert.equal(old.checks.find((c) => c.id === 'errors'), undefined)
+
+  const red = preflight({ inspect: { source: { ...inspect.source, dirty: true } }, runs: runs([turn({ tools: { errors: 1, error_messages: [{ tool: 'mcp__plugin_x_flow__save_news', message: 'boom' }] } })]), pack: { findings: [] } })
+  assert.equal(lv(red, 'errors'), 'warn')
+  assert.equal(lv(red, 'code'), 'warn')
+  assert.match(red.checks.find((c) => c.id === 'errors').items[0], /flow\/save_news：boom/)
+
+  const busy = preflight({ inspect, runs: runs([turn()]), packError: { code: 'FLOW_BUSY', message: 'held' } })
+  assert.equal(lv(busy, 'pack'), 'warn')
 })
