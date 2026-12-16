@@ -1,10 +1,16 @@
-# 在 DeepSeek Harness 里用花生
+![花生 × DeepSeek Harness · 录音棚里的花生与小猫](.github/assets/studio.webp)
 
-在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）里和助手一起选题、写口播稿，再交给[花生](https://www.huasheng.cn)做成视频。打开右侧花生面板，就能看方案、报价、制作进度和成片。
+<div align="center">
 
-**插件自带花生命令行 hs**，支持 macOS（Apple 芯片和 Intel）、Linux x64 和 Windows x64。制作和修改视频需要花生账号，可能扣花生米。
+在 **DeepSeek Harness** 里做视频。
+
+**[安装](#安装)** · [试写口播](#试一句话) · [积分](#花钱怎么把关) · [隐私](#数据与隐私) · [帮助](#遇到问题)
+
+</div>
 
 ## 安装
+
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的花生插件自带 **hs**，支持 macOS（Apple 芯片和 Intel）、Linux x64 和 Windows x64。
 
 1. 在 dsh 左侧栏打开「插件」→「添加插件」，填入 `dsh-huasheng`，点击安装。
 2. 重启 dsh，确认左侧栏出现「花生AI」。
@@ -23,11 +29,13 @@ dsh plugin --profile <你的 profile> add dsh-huasheng
 
 ## 试一句话
 
-> 和我一起写一条关于松鼠藏松果的 30 秒口播。先在对话里看稿，暂时别把稿子交给花生，也不要花积分。
+```text
+给一只戴耳机的小猫写段 30 秒的口播。
+它想知道，松鼠会忘记松果藏在哪儿吗？
+先给我看稿，别提交给花生，也别花积分。
+```
 
-稿子满意后，再告诉助手哪些内容和文件可以发给花生。有些流程建项目就开始扣费，开工前请看清弹窗里的预估花费或面板里的报价。
-
-[花钱规则](#花钱怎么把关) · [数据与隐私](#数据与隐私) · [遇到问题](#遇到问题)
+用[花生](https://www.huasheng.cn)制作和修改视频需要账号，可能扣花生米。稿子满意后，再告诉助手哪些内容和文件可以发给花生。有些流程建项目就开始扣费，开工前请看清弹窗里的预估花费或面板里的报价。
 
 ## 开始做一条视频
 
