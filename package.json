@@ -1,6 +1,6 @@
 {
   "name": "dsh-huasheng",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "DeepSeek Harness plugin: lets your dsh agent make videos with Huasheng through the hs CLI, with a Huasheng side panel and key-step confirmation.",
   "keywords": [
     "dsh",
@@ -35,7 +35,12 @@
     "LICENSE"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh-client-ui-slots": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.0.1-rc.1 <1.0.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-client-ui-slots": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@huasheng-labs/hs": "^0.7.1"
