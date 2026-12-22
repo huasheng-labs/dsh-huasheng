@@ -392,3 +392,49 @@ test('花生标准版不报每分钟固定价：以规划书报价为准；skill
   assert.match(skill, /没有每分钟的固定价.*以规划书出来后的报价为准/)
   assert.doesNotMatch(skill, /60～70|110～120/)
 })
+
+test('首页和启动共用目录，只查一次列表；保留市场顺序、封面和画幅，空说明不补查', async () => {
+  const { createFlowCatalog } = await import('../lib/flow.js')
+  const calls = []
+  const cat = createFlowCatalog(async (args) => {
+    calls.push(args.join(' '))
+    return { list: [
+      { plugin_id: 99, name: '新上架', aspect_ratios: [], guide_text: '', cover_url: 'https://example.org/a.jpg' },
+      { plugin_id: 49, name: '已下架', visible: false },
+      { plugin_id: 12, name: '横屏', aspect_ratios: ['16:9'], guide_text: '要录音' },
+    ] }
+  })
+  const startup = cat.refresh()
+  const [a, b] = await Promise.all([cat.home(), cat.home()])
+  await startup
+  assert.deepEqual(calls, ['flow ls'])
+  assert.deepEqual(a.flows.map((x) => x.id), ['99', '12'])
+  assert.equal(a.flows[0].cover, 'https://example.org/a.jpg')
+  assert.deepEqual(a.flows[1].ratios, ['16:9'])
+  assert.equal(cat.guide('12'), '要录音')
+  assert.deepEqual(a, b)
+})
+
+test('旧版 hs 的详情即使一直未返回，首页也能拿到列表；失败可重试，刷新失败保留上次成功结果', async () => {
+  const { createFlowCatalog } = await import('../lib/flow.js')
+  let reads = 0
+  let release
+  const detail = new Promise((resolve) => { release = resolve })
+  const cat = createFlowCatalog(async (args) => {
+    if (args[1] === 'show') return detail
+    if (++reads !== 2) throw new Error('offline')
+    return { list: [{ plugin_id: 7, name: '口播' }] }
+  }, { warn() {} })
+  await cat.refresh()
+  assert.equal(cat.at(), 0)
+  const refresh = cat.refresh()
+  const first = await cat.home()
+  assert.equal(first.flows[0].name, '口播')
+  assert.equal(cat.guide('7'), '')
+  release({ info: { guide_text: '请贴稿子' } })
+  await refresh
+  assert.equal(cat.guide('7'), '请贴稿子')
+  await cat.refresh()
+  assert.deepEqual(await cat.home(), first)
+  assert.equal(reads, 3)
+})
