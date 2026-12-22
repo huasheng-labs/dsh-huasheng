@@ -282,21 +282,18 @@ test('hsCommand 字符串：带引号的路径不被空格切开', () => {
   assert.deepEqual(splitCommand(['/x y/hs']), { command: '/x y/hs', prefix: [] })
 })
 
-test('随插件装的 hs：按平台找到二进制；不支持的平台、没装时返回空串', async () => {
-  const { bundledHs } = await import('../lib/hs.js')
-  assert.equal(bundledHs({ platform: 'linux', arch: 'arm64' }), '', '没有 Linux arm64 的二进制包')
-  assert.equal(bundledHs({ platform: 'darwin', arch: 'arm64', exists: () => false }), '')
-  const { mkdtemp, mkdir, writeFile: wf } = await import('node:fs/promises')
-  const { join } = await import('node:path')
-  const { tmpdir } = await import('node:os')
-  const { realpathSync } = await import('node:fs')
-  const root = realpathSync(await mkdtemp(join(tmpdir(), 'hs-bundled-')))
-  const pkgDir = join(root, 'node_modules', '@huasheng-labs', 'hs-windows-x64')
-  await mkdir(join(pkgDir, 'bin'), { recursive: true })
-  await wf(join(pkgDir, 'package.json'), '{"name":"@huasheng-labs/hs-windows-x64","version":"0.7.1"}')
-  await wf(join(pkgDir, 'bin', 'hs.exe'), '')
-  const from = new URL(`file://${join(root, 'index.js')}`).href
-  assert.equal(bundledHs({ platform: 'win32', arch: 'x64', from }), join(pkgDir, 'bin', 'hs.exe'))
+test('没装 hs：按平台提示用安装脚本装，也提一句 npm', async () => {
+  const { hsVersionStatus, hsInstallHint } = await import('../lib/hs.js')
+  const spawnFail = { code: 'SPAWN', message: 'spawn hs ENOENT' }
+  const mac = hsVersionStatus(null, spawnFail, 'hs', 'darwin')
+  assert.equal(mac.state, 'missing')
+  assert.match(mac.problem, /install\.sh \| sh/)
+  assert.match(mac.problem, /npm install -g @huasheng-labs\/hs/)
+  assert.match(mac.problem, /hs auth login/)
+  const win = hsVersionStatus(null, spawnFail, 'hs', 'win32')
+  assert.match(win.problem, /install\.ps1 \| iex/)
+  assert.doesNotMatch(win.problem, /install\.sh/)
+  assert.equal(hsInstallHint('linux'), hsInstallHint('darwin'))
 })
 
 test('安装脚本装的 hs：先 HS_INSTALL_DIR，再 HS_HOME/bin，最后 ~/.hs/bin；相对路径不认，都没有返回空串', async () => {
@@ -316,8 +313,7 @@ test('安装脚本装的 hs：先 HS_INSTALL_DIR，再 HS_HOME/bin，最后 ~/.h
 })
 
 test('没配 hsCommand 时，插件配置 hsEnv 里的 HS_HOME 也用来找安装脚本装的 hs', async (t) => {
-  const { bundledHs } = await import('../lib/hs.js')
-  if (bundledHs()) return t.skip('本机装了随插件的 hs，它排在前面')
+  if (process.env.HS_INSTALL_DIR) return t.skip('本机设了 HS_INSTALL_DIR，它排在前面')
   const { resolveConfig } = await import('../lib/index.js')
   const { mkdtemp, mkdir, writeFile: wf } = await import('node:fs/promises')
   const { join } = await import('node:path')
