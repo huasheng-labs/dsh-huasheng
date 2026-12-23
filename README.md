@@ -10,20 +10,40 @@
 
 ## 安装
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的花生插件自带 **hs**，支持 macOS（Apple 芯片和 Intel）、Linux x64 和 Windows x64。
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的花生插件通过花生命令行 **hs** 连接花生。hs 要单独安装，支持 macOS（Apple 芯片和 Intel）、Linux x64 和 Windows x64。
 
-1. 在 dsh 左侧栏打开「插件」→「添加插件」，填入 `dsh-huasheng`，点击安装。
-2. 重启 dsh，确认左侧栏出现「花生AI」。
-3. 在对话里说「登录花生」，由你本人在浏览器里完成授权。已经在终端装过 hs 的用户也可以运行 `hs auth login`，两边共用登录状态。
+1. 安装 hs。已经装过的跳过这一步。
+
+   ```bash
+   # macOS / Linux
+   curl -fsSL https://raw.githubusercontent.com/huasheng-labs/huasheng-cli/main/install.sh | sh
+   ```
+
+   ```powershell
+   # Windows PowerShell
+   irm https://raw.githubusercontent.com/huasheng-labs/huasheng-cli/main/install.ps1 | iex
+   ```
+
+   也可以用 `npm install -g @huasheng-labs/hs`。
+2. 在 dsh 左侧栏打开「插件」→「添加插件」，填入 `@huasheng-labs/dsh-huasheng`，点击安装。
+3. 重启 dsh，确认左侧栏出现「花生AI」。
+4. 在对话里说「登录花生」，由你本人在浏览器里完成授权。也可以在终端运行 `hs auth login`，两边共用登录状态。
 
 <details>
-<summary>从终端安装</summary>
+<summary>从终端安装插件</summary>
 
-把 `<你的 profile>` 换成实际名称。安装后按上面的第 2、3 步重启并登录。
+把 `<你的 profile>` 换成实际名称。安装后按上面的第 3、4 步重启并登录。
 
 ```bash
-dsh plugin --profile <你的 profile> add dsh-huasheng
+dsh plugin --profile <你的 profile> add @huasheng-labs/dsh-huasheng
 ```
+
+</details>
+
+<details>
+<summary>从旧包 dsh-huasheng 迁移</summary>
+
+插件已改名为 `@huasheng-labs/dsh-huasheng`，旧的 `dsh-huasheng` 包不再更新。先在「插件」里卸载 `dsh-huasheng`，再按上面的步骤装新包。两个不要同时装。会话和项目的对应关系、支付设置、工作区设置都存在本机，换包后照常生效。旧包自带 hs，新包不带：没单独装过 hs 的话，先做上面的第 1 步。
 
 </details>
 
@@ -69,7 +89,7 @@ dsh plugin --profile <你的 profile> add dsh-huasheng
 ## 花钱怎么把关
 
 - **开工前先批准价格。** 有规划书和报价时，在面板或弹窗里确认。建好项目就开始扣费的流程，会在创建前弹窗说明每分钟成片的预估花费。
-- **免问询支付默认开启，额度为 100 花生米。** 开工后生成 AI 视频、换音色、导入素材等花费在额度内时，助手会直接执行并告知费用。超过额度时会先问你。成片后的修改按项目累计，达到额度也会先问你。只有你能在「花生AI」首页的「花钱规则」里调整开关和额度。
+- **免问询支付默认开启，额度为 100 花生米。** 开工后生成 AI 视频、换音色、导入素材等花费在额度内时，助手会直接执行并告知费用。超过额度时会先问你。成片后的修改按项目累计，达到额度也会先问你。只有你能调整开关和额度：在插件的设置里，或「花生AI」首页的「花钱规则」里。
 - **把确认交给助手。** 你在对话里说「你替我定」「全程不用问我」，助手就会替你确认开工、点面板上的确认卡片。单笔不超过免问询额度时直接做并告诉你，超过照样问你。说「我自己来确认」就收回。
 - **删除和投稿始终由你自己做。** 删除项目、素材，投稿到平台，助手都不会替你做。
 
@@ -77,23 +97,12 @@ dsh plugin --profile <你的 profile> add dsh-huasheng
 
 ## 设置
 
-- **生效的工作区**：在左侧栏「插件」→ dsh-huasheng 的设置里，可以选「所有工作区」（默认）或「只在选中的工作区」。没选中的工作区里，助手看不到花生的工具和说明，右侧面板也不显示。
-- **「花生AI」首页**：可以设默认的创作偏好、画幅和音色，新建视频时带上；也可以在插件设置里关掉这个入口。
-- **profile 配置**（一般不用改），在 profile 的 `cordis.patch.yml` 里按 id 覆盖：
+在左侧栏「插件」→ `@huasheng-labs/dsh-huasheng` 的设置里可以改：
 
-  ```yaml
-  - id: dsh-huasheng
-    config:
-      hsCommand: ''              # 不填依次用随插件装的 hs、hs 安装脚本装的 ~/.hs/bin/hs、PATH 上的 hs；也可以指向别的 hs，带空格的路径用引号括起来
-      hsEnv: {}                  # 传给 hs 的环境变量
-      confirmThreshold: 100      # 免问询额度的默认值（花生米），首页改过后以首页为准
-      siteUrl: ''                # 面板「在花生中打开」用的花生网页地址
-      panelRateLimitWaitS: 5     # 面板读花生数据时最多等几秒
-      toolCallTimeoutMs: 120000  # 一次花生工具调用最多等多久
-      confirmReadWaitMs: 20000   # 面板确认前读最新状态最多等多久
-      cwd: ''                    # hs 的工作目录，默认 dsh 的启动目录
-      registerMcp: true          # 设 false 时不自动挂 hs 的 MCP 服务
-  ```
+- **生效的工作区**：「所有工作区」（默认）或「只在选中的工作区」。没选中的工作区里，助手看不到花生的工具和说明，右侧面板也不显示。
+- **免问询支付**：开关和额度，和首页「花钱规则」是同一份设置。
+- **左侧栏入口**：显示或关掉「花生AI」首页。首页里可以设默认的创作偏好、画幅和音色，新建视频时带上。
+- **花生命令行 hs**：显示插件用的是哪个 hs、什么版本；没装或版本太旧时提示怎么装。插件先找安装脚本装的 `~/.hs/bin/hs`，再找 PATH 上的 `hs`。
 
 ## 数据与隐私
 
@@ -118,6 +127,22 @@ dsh plugin --profile <你的 profile> add dsh-huasheng
 ```bash
 dsh plugin --profile <profile> add link:<本仓库路径>
 npm test
+```
+
+开发和调试时，可以在 profile 的 `cordis.patch.yml` 里按 id 覆盖下面这些配置。普通用户不需要改它们，要改的设置都在插件的设置里。
+
+```yaml
+- id: dsh-huasheng
+  config:
+    hsCommand: ''              # 不填依次用 hs 安装脚本装的 ~/.hs/bin/hs、PATH 上的 hs；也可以指向别的 hs，带空格的路径用引号括起来
+    hsEnv: {}                  # 传给 hs 的环境变量
+    confirmThreshold: 100      # 免问询额度的默认值（花生米），用户在设置或首页改过后以那边为准
+    siteUrl: ''                # 面板「在花生中打开」用的花生网页地址
+    panelRateLimitWaitS: 5     # 面板读花生数据时最多等几秒
+    toolCallTimeoutMs: 120000  # 一次花生工具调用最多等多久
+    confirmReadWaitMs: 20000   # 面板确认前读最新状态最多等多久
+    cwd: ''                    # hs 的工作目录，默认 dsh 的启动目录
+    registerMcp: true          # 设 false 时不自动挂 hs 的 MCP 服务
 ```
 
 ## 许可证
