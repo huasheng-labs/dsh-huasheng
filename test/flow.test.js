@@ -382,13 +382,67 @@ test('工作流目录：读完通知一次（让 dsh 重读 skill 列表）；�
   assert.match(FLOWS_PENDING, /hs_read flow ls/)
 })
 
-test('花生标准版不报每分钟固定价：以规划书报价为准；skill 里也这么写', async () => {
+test('花生标准工作流不报每分钟固定价：以规划书报价为准；skill 里也这么写', async () => {
   const { SYSTEM_PROMPT, flowsSkill } = await import('../lib/index.js')
   const p = SYSTEM_PROMPT({ enabled: true, limit: 100, chosen: true }, null, [])
-  assert.match(p, /花生标准版的价格\*\*：不要报每分钟多少花生米或「免费」这类说法/)
+  assert.match(p, /花生标准工作流的价格\*\*：不要报每分钟多少花生米或「免费」这类说法/)
   assert.match(p, /以规划书报价（hs_read plan confirm --estimate）为准/)
   assert.doesNotMatch(p, /60～70|110～120|首次成片多数项目免费/)
   const skill = flowsSkill(['- A（flow 1）——x'])
   assert.match(skill, /没有每分钟的固定价.*以规划书出来后的报价为准/)
   assert.doesNotMatch(skill, /60～70|110～120/)
+  // 0 花生米只给会员：系统提示、skill 和首页卡片都要说清楚
+  for (const text of [p, skill]) {
+    assert.match(text, /只有会员才有 0 花生米的情况/)
+    assert.match(text, /不要对非会员说「0 花生米」或「免费」/)
+  }
+  const { readFileSync } = await import('node:fs')
+  const card = /name: '花生标准工作流',[\s\S]*?summary: '([^']*)'/.exec(readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'))
+  assert.ok(card && card[1].startsWith('仅限会员'), '首页卡片的 0 花生米要标明仅限会员')
+})
+
+test('首页和启动共用目录，只查一次列表；保留市场顺序、封面和画幅，空说明不补查', async () => {
+  const { createFlowCatalog } = await import('../lib/flow.js')
+  const calls = []
+  const cat = createFlowCatalog(async (args) => {
+    calls.push(args.join(' '))
+    return { list: [
+      { plugin_id: 99, name: '新上架', aspect_ratios: [], guide_text: '', cover_url: 'https://example.org/a.jpg' },
+      { plugin_id: 49, name: '已下架', visible: false },
+      { plugin_id: 12, name: '横屏', aspect_ratios: ['16:9'], guide_text: '要录音' },
+    ] }
+  })
+  const startup = cat.refresh()
+  const [a, b] = await Promise.all([cat.home(), cat.home()])
+  await startup
+  assert.deepEqual(calls, ['flow ls'])
+  assert.deepEqual(a.flows.map((x) => x.id), ['99', '12'])
+  assert.equal(a.flows[0].cover, 'https://example.org/a.jpg')
+  assert.deepEqual(a.flows[1].ratios, ['16:9'])
+  assert.equal(cat.guide('12'), '要录音')
+  assert.deepEqual(a, b)
+})
+
+test('旧版 hs 的详情即使一直未返回，首页也能拿到列表；失败可重试，刷新失败保留上次成功结果', async () => {
+  const { createFlowCatalog } = await import('../lib/flow.js')
+  let reads = 0
+  let release
+  const detail = new Promise((resolve) => { release = resolve })
+  const cat = createFlowCatalog(async (args) => {
+    if (args[1] === 'show') return detail
+    if (++reads !== 2) throw new Error('offline')
+    return { list: [{ plugin_id: 7, name: '口播' }] }
+  }, { warn() {} })
+  await cat.refresh()
+  assert.equal(cat.at(), 0)
+  const refresh = cat.refresh()
+  const first = await cat.home()
+  assert.equal(first.flows[0].name, '口播')
+  assert.equal(cat.guide('7'), '')
+  release({ info: { guide_text: '请贴稿子' } })
+  await refresh
+  assert.equal(cat.guide('7'), '请贴稿子')
+  await cat.refresh()
+  assert.deepEqual(await cat.home(), first)
+  assert.equal(reads, 3)
 })
