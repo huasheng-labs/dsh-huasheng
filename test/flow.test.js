@@ -391,6 +391,14 @@ test('花生标准工作流不报每分钟固定价：以规划书报价为准�
   const skill = flowsSkill(['- A（flow 1）——x'])
   assert.match(skill, /没有每分钟的固定价.*以规划书出来后的报价为准/)
   assert.doesNotMatch(skill, /60～70|110～120/)
+  // 0 花生米只给会员：系统提示、skill 和首页卡片都要说清楚
+  for (const text of [p, skill]) {
+    assert.match(text, /只有会员才有 0 花生米的情况/)
+    assert.match(text, /不要对非会员说「0 花生米」或「免费」/)
+  }
+  const { readFileSync } = await import('node:fs')
+  const card = /name: '花生标准工作流',[\s\S]*?summary: '([^']*)'/.exec(readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'))
+  assert.ok(card && card[1].startsWith('仅限会员'), '首页卡片的 0 花生米要标明仅限会员')
 })
 
 test('首页和启动共用目录，只查一次列表；保留市场顺序、封面和画幅，空说明不补查', async () => {
