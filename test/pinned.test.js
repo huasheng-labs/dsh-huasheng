@@ -747,7 +747,7 @@ test('面板简化：成片后修改不当成首次制作；进度只在顶上�
   const { internals: { activity, dockState, dockLine }, views: { WorkState }, render } = loadClient()
   const T0 = 1_796_188_449_000
   const show = (st, runs = [], now = T0 + 60_000) => { const o = render(WorkState({ st, runs, now })); o.text = o.text.replace(/×/g, ''); return o }
-  // 花生标准版成片后又改一轮：41/41 已出齐、服务端说见过成片
+  // 花生标准工作流成片后又改一轮：41/41 已出齐、服务端说见过成片
   const rev = { pid: PID, phase: 'producing', working: true, clipCount: 41, clipsReady: 41, revising: true, runId: 'r2' }
   assert.deepEqual(activity(rev), { kind: 'working', what: 'revising' })
   const lastRuns = [{ runId: 'r1', at: 1, ended: true, replies: ['成片做好了，41 个分镜全部完成'] }, { runId: 'r2', at: (T0 - 120_000) / 1000, ended: false, replies: [] }]

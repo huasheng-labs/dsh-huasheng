@@ -658,7 +658,7 @@ test('clip srt 的 --out 也只许写进工作区；最终守卫里也查', asyn
   assert.equal((await listeners['tools/pre-execute'](exec('clip srt', '/etc/x.srt'), async () => ({ kind: 'allow' }))).kind, 'deny')
 })
 
-test('工作流项目 chat send 带本地文件附件不核价（不进素材库、不扣费）；花生标准版照旧核价；相对路径没给 cwd 按读不到', async () => {
+test('工作流项目 chat send 带本地文件附件不核价（不进素材库、不扣费）；花生标准工作流照旧核价；相对路径没给 cwd 按读不到', async () => {
   const calls = []
   const mk = (show) => createPreCheck({ reader: { show: async () => show }, runHs: async (args) => { calls.push(args); return { estimated_credits_total: 999 } }, threshold: () => 10 })
   const pro = mk({ pid: Number(PID), session: 's1', state: 'RUNNING' })

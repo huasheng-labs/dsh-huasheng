@@ -382,10 +382,10 @@ test('工作流目录：读完通知一次（让 dsh 重读 skill 列表）；�
   assert.match(FLOWS_PENDING, /hs_read flow ls/)
 })
 
-test('花生标准版不报每分钟固定价：以规划书报价为准；skill 里也这么写', async () => {
+test('花生标准工作流不报每分钟固定价：以规划书报价为准；skill 里也这么写', async () => {
   const { SYSTEM_PROMPT, flowsSkill } = await import('../lib/index.js')
   const p = SYSTEM_PROMPT({ enabled: true, limit: 100, chosen: true }, null, [])
-  assert.match(p, /花生标准版的价格\*\*：不要报每分钟多少花生米或「免费」这类说法/)
+  assert.match(p, /花生标准工作流的价格\*\*：不要报每分钟多少花生米或「免费」这类说法/)
   assert.match(p, /以规划书报价（hs_read plan confirm --estimate）为准/)
   assert.doesNotMatch(p, /60～70|110～120|首次成片多数项目免费/)
   const skill = flowsSkill(['- A（flow 1）——x'])

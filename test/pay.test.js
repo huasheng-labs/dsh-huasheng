@@ -538,7 +538,7 @@ test('账单条数到了上限（还有更早的读不到）按读不出处理',
   assert.equal(billSpent(recs(200)), null)
 })
 
-test('成片后花生标准版停下提问（PAUSED）也按成片后算；工作流的 PAUSED（等卡片）照旧算首次制作', async () => {
+test('成片后花生标准工作流停下提问（PAUSED）也按成片后算；工作流的 PAUSED（等卡片）照旧算首次制作', async () => {
   const a = gateWith({ show: { production_started: true, state: 'PAUSED' }, bill: spent(300) })
   assert.equal((await a.gate.check('p1', '回答花生的问题', {})).kind, 'allow')
   assert.equal(a.baselines.get('p1'), 300, '定下基线')
